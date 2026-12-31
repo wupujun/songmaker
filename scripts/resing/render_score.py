@@ -123,7 +123,7 @@ cfg = OmegaConf.load("config.yaml")
 # Same model as cli.inference.build_model in half precision, but the checkpoint stays on disk and
 # the full-precision copy never reaches the graphics card.
 model = SoulXSinger(cfg)
-model.load_state_dict(torch.load("model.pt", weights_only=False, map_location="cpu", mmap=True)["state_dict"])
+model.load_state_dict(torch.load("model.pt", weights_only=True, map_location="cpu", mmap=True)["state_dict"])
 model.half()
 model.mel.float()
 model.eval().to("cuda")

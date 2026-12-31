@@ -332,6 +332,12 @@ class ResingTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "^没有歌词$"):
                 resing.call("x", log=Path(d) / "log.txt")
 
+    def test_tool_is_told_where_seed_vc_is(self):
+        with tempfile.TemporaryDirectory() as d, self.tool("import os;print('错误：' + os.environ['SEEDVC_DIR']);raise SystemExit(3)", d):
+            with self.assertRaises(ValueError) as caught:
+                resing.call("x", log=Path(d) / "log.txt")
+            self.assertEqual(str(caught.exception), d)
+
     def test_low_memory_stops_only_the_tool(self):
         with tempfile.TemporaryDirectory() as d, self.tool("import time;time.sleep(60)", d):
             t = time.time()

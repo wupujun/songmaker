@@ -3,7 +3,6 @@
 文件名约定：<歌名>-<MMDD>-<HHMMSS>[-<版本>].mp3，版本 ∈ {我的声音, 混音, 伴奏, 清唱}，没有版本 = AI 原唱。
 分轨缓存在 data/stems/<文件名去掉.mp3>/ 下，重命名时一并改名。
 """
-import os
 import re
 import shutil
 import subprocess

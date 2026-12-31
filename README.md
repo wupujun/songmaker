@@ -1,10 +1,14 @@
 # SongMaker（AI 写歌 Studio）
 
+[![CI](https://github.com/wupujun/songmaker/actions/workflows/ci.yml/badge.svg)](https://github.com/wupujun/songmaker/actions/workflows/ci.yml)
+
 在自己电脑上用开源模型写歌、唱歌、分轨和换声。界面和说明是中文。
 
 *A local AI songwriting studio (Chinese UI): lyrics, music, singing, stem separation and voice conversion, built on open models. Code is MIT; the models are downloaded separately and have their own licenses, see [THIRD_PARTY.md](THIRD_PARTY.md). Use only your own voice, or a voice you have permission to use.*
 
 > 个人项目，还在开发，只在作者的一台电脑上完整跑过：Windows 11 + WSL2 Ubuntu，RTX 5070 和 RTX 3060 两块 12 GB 显卡。别的配置可能要自己调。
+
+![创作页的界面](docs/images/ui.png)
 
 ## 能做什么
 
@@ -45,7 +49,7 @@ scripts/start.sh          # 启动，浏览器打开 http://localhost:7860
 scripts/stop.sh           # 停止
 ```
 
-只想看界面，不加载模型：`scripts/start.sh --ui-only`。
+只想看界面，不加载模型：`scripts/start.sh --ui-only`。连 ACE-Step 也没装的话：`uv run python -m songstudio --ui-only`。
 
 设置都在 `config.toml`。作品默认放在 `data/library`。
 
@@ -56,13 +60,16 @@ scripts/stop.sh           # 停止
 - 第一次运行时，上游程序会自己下载模型。
 - 录音不会上传。界面默认只在本机打开，没有登录功能，不要直接放到公网上。
 
-## 测试
+## 测试和参与开发
+
+不需要显卡和模型，要有 uv 和 ffmpeg：
 
 ```bash
-~/ACE-Step-1.5/.venv/bin/python -m unittest discover -s tests
+uv sync
+uv run python -m unittest discover -s tests
 ```
 
-不需要显卡。没装的可选程序包，对应的测试会跳过。
+怎样改代码、提 PR，见 [CONTRIBUTING.md](CONTRIBUTING.md)。发现安全漏洞，请照 [SECURITY.md](SECURITY.md) 私下报告。每一版改了什么，见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 许可证
 

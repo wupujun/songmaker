@@ -8,7 +8,6 @@ import json
 import re
 import time
 from pathlib import Path
-import numpy as np
 
 SR = 16000
 SIGH = re.compile(r"[嗯啊哦噢喔呜呃唉哎诶哈嘿呵呀哟唔嘶]+")  # a breath or humming, not a lyric

@@ -1,6 +1,5 @@
 """Reference voices from authorized music and synthetic designer presets."""
 import hashlib
-import json
 import tempfile
 from pathlib import Path
 

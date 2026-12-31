@@ -20,7 +20,7 @@ class Speaker:
         if not found:
             raise ValueError("缺少歌手识别模型 campplus_cn_common.bin。")
         self.net = CAMPPlus(feat_dim=80, embedding_size=192)
-        self.net.load_state_dict(torch.load(found[0], map_location="cpu"))
+        self.net.load_state_dict(torch.load(found[0], map_location="cpu", weights_only=True))
         self.net.eval()
 
     def __call__(self, x, sr):
