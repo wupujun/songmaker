@@ -141,7 +141,6 @@ def analyze(engine,lock,path,file="",room=None):
     if not engine:
         raise gr.Error("请启动完整音乐引擎。")
     def run():
-        from acestep.inference import understand_music
         with open(path,"rb") as f:
             digest=hashlib.file_digest(f,"sha256").hexdigest()
         import shutil
@@ -161,17 +160,16 @@ def analyze(engine,lock,path,file="",room=None):
             with tempfile.TemporaryDirectory() as tmp:  # soundfile 打不开有些带封面的 MP3，ffmpeg 可以
                 wav=Path(tmp)/"song.wav"
                 subprocess.run([FFMPEG,"-v","error","-i",str(path),"-vn","-ar","48000","-ac","2",str(wav)],check=False)
-                codes=engine.dit.convert_src_audio_to_codes(str(wav)) if wav.exists() else ""
-            if not codes or not codes.startswith("<|audio_code_"):
+                codes=engine.encode(wav) if wav.exists() else ""
+            if not codes:
                 raise gr.Error("无法识别音频，请换一份有声音的 MP3 或 WAV。")
             jobs.checkpoint()
-            with jobs.interruptible(engine.llm.llm):
-                r=understand_music(engine.llm,codes,temperature=0.3)
+            r=engine.describe(codes)
             jobs.checkpoint()
-            if not r.success or not (r.caption or "").strip():
+            if not r["success"] or not (r["caption"] or "").strip():
                 raise gr.Error("未提取到风格，请尝试截取有代表性的片段。")
-            ace={k:getattr(r,k,None) for k in ("caption","bpm","duration","keyscale","language","timesignature","lyrics")}
-            measured=measure(path,r.bpm)
+            ace={k:r[k] for k in ("caption","bpm","duration","keyscale","language","timesignature","lyrics")}
+            measured=measure(path,r["bpm"])
         found=dict(ace=ace,codes=codes,measured=measured,sha256=digest)
         return found|listen(path,ace,room)
     for item in with_ticker(run,"正在听写歌词，提取曲风和速度…",60,time.time()):

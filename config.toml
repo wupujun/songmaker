@@ -7,6 +7,12 @@ library_dir = "data/library"                # 作品库；想放在 Windows 里�
 library_dir_windows = ''                  # 同一目录的 Windows 路径，用于「打开文件夹」；可以不填
 data_dir = "data"                        # 临时输出、分轨缓存、用户声音
 
+[providers]                              # 用哪个模型；换成自己写的实现时填 "包.模块:类"，做法见 docs/architecture.md
+music = "ace_step"                       # 作曲和演唱
+voice = "seed_vc"                        # 换声
+stems = "demucs"                         # 分轨
+singer = "soulx"                         # 照谱唱
+
 [server]
 host = "127.0.0.1"
 port = 7860

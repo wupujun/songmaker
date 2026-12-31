@@ -6,9 +6,8 @@ import subprocess
 import threading
 import traceback
 import re
-import shutil
 import time
-from contextlib import contextmanager, nullcontext
+from contextlib import contextmanager
 from functools import wraps
 from . import jobs, design, direct, voice_bank, voice_style, reference as songref
 from pathlib import Path
@@ -17,11 +16,14 @@ from . import records, player as transport, song_table, revisions
 from datetime import datetime
 
 import gradio as gr
-import soundfile as sf
 
 from . import deepseek, edit, library, lyricist, ollama, resing, score, score_page, stems, templates as tp, voice
 from .config import CFG, LIBRARY_DIR, OUT_DIR, STEMS_DIR, VOICE_DIR
-from .gpu import query as gpu_query
+from .gpu import GPU_LOCK
+from .providers import ProviderError
+from .workflows import full_song, singing
+from .workflows.full_song import SongRequest, SongResult
+from .workflows.studio import Studio, WorkflowError
 from .theme import CSS, DARK_HEAD, THEME
 from .util import clean_title, close_aside, with_ticker
 
@@ -30,8 +32,22 @@ GCFG = CFG["generation"]
 
 
 def _lock():
-    from .engine import GPU_LOCK
     return GPU_LOCK
+
+
+def _studio():
+    return Studio(ENGINE, _lock)
+
+
+@contextmanager
+def shown():
+    """流程里的错误，在网页上弹出提示。"""
+    try:
+        yield
+    except WorkflowError as exc:
+        raise gr.Error(str(exc), duration=None if exc.sticky else 10) from None
+    except ProviderError as exc:
+        raise gr.Error(str(exc)) from None
 
 
 # ───────────────────────── 创作：写词 ─────────────────────────
@@ -148,6 +164,11 @@ def _prepare(query, qlang, cap, lyr, bpm, dur, src, title, lang, t0, force=False
 NO = gr.update()
 
 
+def in_style(*args):
+    with shown():
+        return singing.in_style(_studio(), *args)
+
+
 def do_preview(query, qlang, cap, lyr, bpm, dur, src, title, lang, seed, editing=None, vocal=None, beat=None, ref=None, follow=False, strength=1.0, keep=False, alignment=0.0,
                use_voice=False, shift=0, profile=None, manner=voice_style.OFF, denoise=False, polish=False):
     """⚡ 预览：只唱副歌约 30 秒，选了人声就用那个声音唱。输出 [cap, lyr, bpm, src, title, lang, seed, preview_audio, status]"""
@@ -172,17 +193,18 @@ def do_preview(query, qlang, cap, lyr, bpm, dur, src, title, lang, seed, editing
     src = None if src is None else (query or "").strip()
     yield cap, lyr, bpm, src, title, lang, NO, NO, f"{note} ⚡ 开始生成预览…"
     res = None
-    straight = use_voice and direct.usable(lyr)
+    straight = use_voice and _studio().singer.usable(lyr)
     if straight:
         words = direct.short(tp.chorus_excerpt(lyr))
         make = lambda n: ENGINE.preview(caption, words, bpm, lang, reference_opts=opts)
-        for x in sung_by(make, words, caption, bpm, lang, vid, vname, reference, shift, direct.TAKES, denoise, polish, t0):
-            if isinstance(x, str):
-                yield NO, NO, NO, NO, NO, NO, NO, NO, x
-            else:
-                res = x
-                note = f"{note} {res['note']}。" if res["note"] else note
-                designs.update(voice_id=vid, voice_name=vname, shift=0, sung="score")
+        with shown():
+            for x in singing.sung_by(_studio(), make, words, caption, bpm, lang, vid, vname, reference, direct.TAKES, denoise, polish, t0):
+                if isinstance(x, str):
+                    yield NO, NO, NO, NO, NO, NO, NO, NO, x
+                else:
+                    res = x
+                    note = f"{note} {res['note']}。" if res["note"] else note
+                    designs.update(voice_id=vid, voice_name=vname, shift=0, sung="score")
     else:
         for x in with_ticker(lambda: ENGINE.preview(caption, lyr, bpm, lang, seed=seed if editing else None,reference_opts=opts), "⚡ 正在生成 30 秒预览（副歌）…", 12, t0):
             if isinstance(x, str):
@@ -213,52 +235,13 @@ def do_preview(query, qlang, cap, lyr, bpm, dur, src, title, lang, seed, editing
            f"不满意可以再点预览换一版，或改歌词 / 描述。")
 
 
-def in_style(key, caption, bpm, text, manner, ref=None):
-    """Caption, speed and engine options that fit the chosen voice. text: the prompt box with the style line in it."""
-    try:
-        record = voice_style.ensure(key, ENGINE, _lock) if voice_style.split(text)[1] else voice_style.read(key)
-        wish, manner, taste = voice_style.settle(text, voice.catalog()["items"].get(key, ""), record, manner)
-        if ref:  # a reference song has already set the style
-            manner = voice_style.OFF
-        return voice_style.combine(record, voice_style.split(caption)[0], bpm, wish, manner, taste)
-    except voice_style.Clash as exc:
-        raise gr.Error(str(exc), duration=None) from None
-
-
-def sung_by(make, words, caption, bpm, lang, key, name, reference, shift, takes, denoise, polish, t0):
-    """Texts on the progress, then {path, seed, note, guide}: a new song sung by the chosen voice from its score."""
-    now = [""]
-
-    def work():
-        middle = (voice_style.read(key).get("range") or [0, 0, 0])[1]
-        try:
-            got = direct.sing(make, words, key, reference, middle, lambda: _room(3300), takes, denoise, lambda text: now.__setitem__(0, text))
-        except ValueError as exc:
-            raise gr.Error(str(exc), duration=None) from None
-        path = got["mix"]
-        if polish:
-            now[0] = "轻度美化"
-            seconds = sf.info(str(path)).duration
-            soft = ENGINE._generate(caption, words, bpm, seconds, lang, thinking=False, save_dir=str(OUT_DIR), reference_opts=dict(
-                task_type="cover", src_audio=str(path), cover_noise_strength=.8, reference_audio=str(reference),
-                use_cot_caption=False, use_cot_language=False, use_cot_metas=False))
-            path = Path(soft["path"])
-        records.write(path, records.read(got["made"]["path"]))
-        return dict(path=str(path), seed=got["made"]["seed"], note=got["note"], guide=got["made"]["path"])
-    for x in with_ticker(work, f"「{name}」", 60 if takes == direct.TAKES else 240, t0):
-        yield f"{x} {now[0]}" if isinstance(x, str) else x
-
-
 def do_full(query, qlang, cap, lyr, bpm, dur, src, title, lang, seed, use_voice, shift, target=None, profile=None, vocal=None, beat=None, ref=None, follow=False, strength=1.0, keep=False, alignment=0.0, manner=voice_style.OFF, denoise=False, polish=False):
-    """🎵 完整版。输出 [cap, lyr, bpm, src, title, lang, seed, audio, audio_mine, status]"""
+    """🎵 完整版，流程在 workflows/full_song.py。输出 [cap, lyr, bpm, src, title, lang, seed, audio, audio_mine, status]"""
     t0 = time.time()
     if target:
-        dest = revisions.resolve(target)
-        version = library.parse(dest.stem)
-        if use_voice or version["kind"] == "我的声音":
-            version["kind"] = "我的声音" if use_voice else None
+        revisions.resolve(target)  # 先看能不能做，再花时间写词
     if use_voice:
-        vid, vname, reference = pick_voice(profile)
+        pick_voice(profile)
     prep = None
     for x in _prepare(query, qlang, cap, lyr, bpm, dur, src, title, lang, t0, editing=target):
         if isinstance(x, str):
@@ -267,163 +250,20 @@ def do_full(query, qlang, cap, lyr, bpm, dur, src, title, lang, seed, use_voice,
             prep = x
     cap, lyr, bpm, title, lang, note, rewritten = prep
     src = None if src is None else (query or "").strip()
-    caption,bpm,designs = design.apply(voice_style.split(cap)[0],bpm,vocal,beat)
-    if ref:
-        designs.update(reference_id=ref,follow_rhythm=follow)
-    if keep and not follow:
-        raise gr.Error("保留原伴奏需要先开启「完整版跟随原曲节奏与结构」。")
-    if follow and not ref:
-        raise gr.Error("请先选择参考曲。")
-    if keep and use_voice and shift:
-        raise gr.Error("保留原伴奏时请将换声音高设为 0，避免原伴奏变调。")
-    if keep and target and version["kind"] in ("混音","伴奏","清唱"):
-        raise gr.Error("请使用原唱版本，或退出修改后再保留原伴奏。")
-    strict=bool(ref and follow and alignment==1)
-    if strict:
-        def plain(text):
-            return re.sub(r"\[.*?\]|[\W_]", "", text or "").casefold()
-        expected=plain(songref.read(ref)["ace"].get("lyrics"))
-        if not expected or plain(lyr)!=expected:
-            raise gr.Error("1.00 锁定原唱咬字，仅适用于原词。改词重唱请将唱词对齐度降至 0.99 或以下。")
-        if use_voice and shift:
-            raise gr.Error("锁定原唱咬字时请将音高调整为 0。")
-        if target and version["kind"] in ("混音","伴奏","清唱"):
-            raise gr.Error("逐字锁定请退出修改后生成，避免旧混音的变速设置影响同步。")
-    opts=songref.options(ref,bpm,dur,follow,strength)
-    if use_voice and not (ref and follow):
-        caption, bpm, more, told = in_style(vid, caption, bpm, (cap if src is None else query), manner, ref)
-        opts, note = more | opts, f"{note} {told}。" if told else note
-        designs.update(voice_style=manner)
-    original_audio=None
-    if ref and follow:
-        designs.update(follow_strength=strength,keep_backing=keep,lyric_alignment=alignment)
-        if keep or alignment:
-            original_audio=songref.source(ref)
-            if alignment:
-                opts["_alignment_source"]=original_audio
-    if rewritten:
-        seed = None   # 歌词换了，预览的种子不再适用
-    if use_voice and not follow and direct.usable(lyr):
-        res = None
-        make = lambda n: ENGINE.generate(caption, lyr, bpm, dur, lang, reference_opts=opts)
-        for x in sung_by(make, lyr, caption, bpm, lang, vid, vname, reference, shift, direct.FULL_TAKES, denoise, polish, t0):
-            if isinstance(x, str):
-                yield NO, NO, NO, NO, NO, NO, NO, NO, NO, x
+    request = SongRequest(
+        lyrics=lyr, caption=cap, bpm=bpm, seconds=dur, language=lang, title=title, prompt=(query or "").strip(),
+        wish=cap if src is None else query, seed=None if rewritten else seed,  # 歌词换了，预览的种子不再适用
+        use_voice=bool(use_voice), voice_id=profile, shift=shift, manner=manner, denoise=denoise, polish=polish,
+        singer_design=vocal, beat_design=beat, reference_id=ref, follow=follow, strength=strength, keep_backing=keep,
+        alignment=alignment, target=target)
+    with shown():
+        for x in full_song.run(request, _studio(), note):
+            if isinstance(x, SongResult):
+                yield cap, lyr, x.bpm, src, x.title, lang, x.seed, x.audio, x.voiced, x.message
+            elif x.started:
+                yield cap, lyr, x.bpm, src, title, lang, NO, NO, NO, x.text
             else:
-                res = x
-        title = version["title"] if target else clean_title(title) or "未命名"
-        stamp = f"{datetime.now():%m%d-%H%M%S}"
-        mine = OUT_DIR / f"{title}-{stamp}-我的声音.mp3"
-        shutil.move(res["path"], mine)
-        records.write(mine, dict(records.read(res["guide"]), title=title, prompt=(query or "").strip(), sung="score", **designs))
-        jobs.saving()
-        fields = dict(kind="我的声音", shift=0, voice_id=vid, voice_name=vname)
-        if target:
-            title = revisions.publish_version(target, mine, **fields)
-        else:
-            records.publish(mine, LIBRARY_DIR / mine.name, **fields)
-        told = f" {res['note']}。" if res["note"] else ""
-        yield (cap, lyr, bpm, src, title, lang, res["seed"], None, str(mine),
-               f"✅ 《{title}》完成，用「{vname}」照谱唱，用时 {time.time() - t0:.0f} 秒，已存进作品库。{note}{told}")
-        return
-    step = "第 1/2 步：" if use_voice else ""
-    seed_note = f"（种子 {seed}）" if seed is not None else ""
-    yield cap, lyr, bpm, src, title, lang, NO, NO, NO, f"{note} ⏳ {step}开始作曲{seed_note}…"
-    res = None
-    for x in with_ticker(lambda: ENGINE.generate(caption, lyr, bpm, dur, lang, seed=seed, reference_opts=opts),
-                         f"⏳ {step}AI 正在作曲和演唱{seed_note}…", 8 + float(dur) * 0.3, t0):
-        if isinstance(x, str):
-            yield NO, NO, NO, NO, NO, NO, NO, NO, NO, x
-        else:
-            res = x
-    stamp = f"{datetime.now():%m%d-%H%M%S}"
-    song = res["path"]
-    result_note=""
-    if original_audio:
-        from . import phrasing
-        def rematch():
-            with _lock(), ENGINE.lm_parked():
-                return phrasing.render(original_audio,res["path"],alignment,keep,res.get("reference_lrc",""),
-                                       reference if strict and use_voice else None)
-        for item in with_ticker(rematch,"分离原唱与新唱，处理节奏和伴奏…",60,t0):
-            if isinstance(item,str):
-                yield (*([NO]*9),item)
-            else:
-                song,info=item
-                if strict:
-                    result_note=" 已保留原唱逐字时序，使用参考音色调整频谱。"
-                elif info:
-                    result_note=f" 已匹配 {info['matched']}/{info['total']} 句起音，未匹配句请试听核对。"
-                if keep:
-                    result_note+=" 已使用原曲分离伴奏。"
-    title = version["title"] if target else clean_title(title) or "未命名"
-    records.write(song, dict(records.read(song), title=title, prompt=(query or "").strip(), **designs))
-    if strict and use_voice:
-        fields=dict(kind="我的声音",voice_id=vid,voice_name=vname,shift=0)
-        jobs.saving()
-        if target:
-            title=revisions.publish_version(target,song,**fields)
-        else:
-            records.publish(song,LIBRARY_DIR/f"{title}-{stamp}-我的声音.mp3",**fields)
-        yield cap,lyr,bpm,src,title,lang,res["seed"],None,song,f"《{title}》已保存。{result_note}"
-        return
-    if target:
-        def render_version():
-            if not version["kind"]:
-                return song, {}
-            out = OUT_DIR / f"{uuid4().hex}.mp3"
-            with _lock(), ENGINE.lm_parked():
-                if use_voice:
-                    proc = voice.clone(song, out, shift, reference)
-                    if proc.returncode:
-                        raise gr.Error("换声失败，原曲已保留。")
-                    return str(out), dict(shift=shift, voice_id=vid, voice_name=vname)
-                old = records.read(dest)
-                settings = {k: old[k] for k in ("volumes","mutes","solos","pitch","tempo")}
-                key = Path(song).stem
-                try:
-                    stems.split(key, source=song)
-                    stems.mix(key, settings["volumes"], settings["mutes"], settings["solos"],
-                              out, settings["tempo"], settings["pitch"])
-                    return str(out), settings
-                finally:
-                    library.clear_cache(Path(song))
-        for x in with_ticker(render_version, "正在生成所选版本…", 40, t0):
-            if isinstance(x, str):
-                yield (*([NO]*9), x)
-            else:
-                final, options = x
-        jobs.saving()
-        new_title = revisions.publish_version(target, final, song if final != song else None,
-                          kind=version["kind"], **options)
-        yield (cap, lyr, bpm, src, title, lang, res["seed"], None if use_voice else final,
-               final if use_voice else None, f"已生成《{new_title}》，原曲已保留。{result_note}")
-        return
-    original = LIBRARY_DIR / f"{title}-{stamp}.mp3"
-    t1 = time.time() - t0
-    if not use_voice:
-        jobs.saving()
-        records.publish(song, original)
-        yield cap, lyr, bpm, src, title, lang, res["seed"], song, None, f"✅ 《{title}》完成，用时 {t1:.0f} 秒，已存进作品库。{result_note}"
-        return
-    mine = OUT_DIR / f"{title}-{stamp}-我的声音.mp3"
-
-    def job():
-        with _lock(), ENGINE.lm_parked():
-            return voice.clone(song, mine, shift, reference)
-    p = None
-    for x in with_ticker(job, f"✅ 原唱好了（{t1:.0f} 秒），可以先听。⏳ 第 2/2 步：换成你的声音…", 15 + float(dur) * 0.25, t0):
-        if isinstance(x, str):
-            yield NO, NO, NO, NO, NO, NO, NO, song, NO, x
-        else:
-            p = x
-    if p.returncode or not mine.exists():
-        raise gr.Error("换声音失败：" + (p.stdout + p.stderr)[-400:])
-    jobs.saving()
-    records.publish(song, original)
-    records.publish(mine, LIBRARY_DIR / mine.name, original, kind="我的声音", shift=shift, voice_id=vid, voice_name=vname)
-    yield (cap, lyr, bpm, src, title, lang, res["seed"], song, str(mine),
-           f"✅ 《{title}》全部完成，用时 {time.time() - t0:.0f} 秒。两个版本都已存进作品库。{result_note}")
+                yield NO, NO, NO, NO, NO, NO, NO, x.original or NO, NO, x.text
 
 
 SECTION = re.compile(r"\s*\[([^\]\r\n]+)\]\s*")
@@ -679,10 +519,8 @@ def edit_lrc(sel, text):
 
 
 def pick_voice(key):
-    try:
-        return voice.select(key)
-    except ValueError as exc:
-        raise gr.Error(str(exc)) from None
+    with shown():
+        return singing.pick_voice(key)
 
 
 def voice_choices():
@@ -1236,16 +1074,8 @@ def resing_start(key, upload, words, mode, theme, given, keep_voice):
     return "已开始，进度在下面。"
 
 
-@contextmanager
 def _room(mb):
-    """占用显卡，并保证有一块空出 mb 显存；不够时才把写歌模型挪到内存（约 7GB，会占系统内存）。"""
-    asked=time.time()
-    with _lock():
-        ENGINE.trim()
-        room=max((g["free"] for g in gpu_query()),default=0)>=mb
-        with nullcontext() if room else ENGINE.lm_parked():
-            print(f"重唱：等待显卡 {time.time()-asked:.1f} 秒，{'显存够' if room else '已挪走写歌模型'}",flush=True)
-            yield
+    return _studio().room(mb)
 
 
 def _listening():
@@ -1427,7 +1257,7 @@ def build_app(engine):
                 source = options.pop("codes_from", None)  # keep the tune of a finished take, change one setting
                 if source:
                     with _lock():
-                        options["audio_codes"] = ENGINE.dit.convert_src_audio_to_codes(source)
+                        options["audio_codes"] = ENGINE.encode(source)
                 seconds = options.pop("seconds", None)
                 if seconds:  # a whole song, words as given
                     return ENGINE.generate(caption, lyrics, bpm, seconds, lang, seed=seed, reference_opts=options)

@@ -6,9 +6,15 @@
 """
 import subprocess
 import sys
+import threading
 
 DIT_NEED_MB = 6500
 LM_NEED_MB = 7500
+
+# 全局显卡锁：同一时间只允许一个任务用 GPU。
+# ⚠️ 只在最外层任务函数里加锁，不要给 ACE-Step 内部方法（service_generate / tiled_decode 等）加锁：
+#    它们会在内部新开线程运行，锁住会死锁（已踩过坑）。也不要让两个任务同时调用 LLM，会出 NaN 并污染 CUDA 上下文。
+GPU_LOCK = threading.Lock()
 
 
 def query():

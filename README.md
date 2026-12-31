@@ -51,6 +51,8 @@ scripts/stop.sh           # 停止
 
 只想看界面，不加载模型：`scripts/start.sh --ui-only`。连 ACE-Step 也没装的话：`uv run python -m songstudio --ui-only`。
 
+没有显卡，也想把流程点一遍：`uv run python -m songstudio --mock`，模型换成模拟的，只出单音。
+
 设置都在 `config.toml`。作品默认放在 `data/library`。
 
 ## 哪些内容会联网
@@ -68,6 +70,8 @@ scripts/stop.sh           # 停止
 uv sync
 uv run python -m unittest discover -s tests
 ```
+
+模块怎样划分、怎样换模型，见 [docs/architecture.md](docs/architecture.md)；怎样算通过，见 [docs/acceptance.md](docs/acceptance.md)。AI 助手请看 [AGENTS.md](AGENTS.md)，可以用命令行直接做歌。
 
 怎样改代码、提 PR，见 [CONTRIBUTING.md](CONTRIBUTING.md)。发现安全漏洞，请照 [SECURITY.md](SECURITY.md) 私下报告。每一版改了什么，见 [CHANGELOG.md](CHANGELOG.md)。
 

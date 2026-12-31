@@ -147,20 +147,18 @@ def _study(song, engine, lock):
             ace, measured = old["ace"], old.get("measured", {})
             break
     else:
-        from acestep.inference import understand_music
         from .reference import measure
         with lock(), tempfile.TemporaryDirectory() as tmp:
             wav = Path(tmp) / "song.wav"
             subprocess.run([FFMPEG, "-v", "error", "-i", str(song), "-vn", "-ar", "48000", "-ac", "2", str(wav)], check=True)
-            codes = engine.dit.convert_src_audio_to_codes(str(wav))
-            if not codes.startswith("<|audio_code_"):
+            codes = engine.encode(wav)
+            if not codes:
                 raise ValueError("无法分析这首原曲的风格。")
             jobs.checkpoint()
-            with jobs.interruptible(engine.llm.llm):
-                r = understand_music(engine.llm, codes, temperature=0.3)
+            r = engine.describe(codes)
             jobs.checkpoint()
-        ace = {k: getattr(r, k, None) for k in ("caption", "bpm", "keyscale", "timesignature")}
-        measured = measure(song, r.bpm)
+        ace = {k: r[k] for k in ("caption", "bpm", "keyscale", "timesignature")}
+        measured = measure(song, r["bpm"])
     metre = str(ace.get("timesignature") or "").split("/")[0]
     return dict(caption=(ace.get("caption") or "").strip(), bpm=measured.get("bpm") or ace.get("bpm"),
                 keyscale=ace.get("keyscale") or "", timesignature=metre if metre in ("2", "3", "4", "6") else "")
