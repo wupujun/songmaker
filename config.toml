@@ -1,0 +1,35 @@
+# AI Song Studio 配置。路径里的 ~ 会展开成 WSL 用户目录；相对路径相对于项目根目录。
+
+[paths]
+ace_step_dir = "~/ACE-Step-1.5"          # ACE-Step 1.5 源码 + .venv + checkpoints
+seedvc_dir = "~/seed-vc"                 # Seed-VC 源码 + .venv（也装了 demucs）
+library_dir = "data/library"                # 作品库；想放在 Windows 里就写 /mnt/c/... 的路径
+library_dir_windows = ''                  # 同一目录的 Windows 路径，用于「打开文件夹」；可以不填
+data_dir = "data"                        # 临时输出、分轨缓存、用户声音
+
+[server]
+host = "127.0.0.1"
+port = 7860
+
+[models]
+ace_config = "acestep-v15-turbo"
+ace_lm = "acestep-5Hz-lm-1.7B"
+ace_backend = "pt"                       # 实测 vllm(nano-vllm) 在没有 flash-attn 时并不更快
+warmup = true                            # 启动后先跑一次很短的生成，省掉第一次生成的 CUDA 预热时间
+
+[generation]
+full_lm_cfg_scale = 2.0                  # 完整版：语言模型 CFG（更贴合描述，慢约 10–25%）
+preview_seconds = 30                     # 预览版长度
+preview_lm_cfg_scale = 1.0               # 预览版关闭 CFG，更快
+
+[voice]
+diffusion_steps = 20                     # Seed-VC 扩散步数：30 最好、15 更快（实测 60 秒人声 30 步≈11s，15 步≈7.6s）
+
+[llm]
+enabled = true                            # 写词用 Windows 上的 llama-server（OpenAI 兼容 API）
+port = 18085                              # llama-server 监听端口
+preferred_models = []                   # 按顺序挑选；没有就挑名字带 qwen 的
+timeout_seconds = 600
+
+[lyrics]
+online = true                             # 对歌词时，把歌名和歌手发给 lrclib.net 查标准歌词；不想联网就改成 false

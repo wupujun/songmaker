@@ -1,0 +1,34 @@
+# 国风 / 古风
+caption = "中国风流行，古筝与竹笛主奏，琵琶点缀，融合现代鼓组和弦乐，五声音阶旋律，空灵婉转的女声，意境悠远。Chinese guofeng pop, guzheng and bamboo flute lead, pipa accents, modern drums and strings, pentatonic melody, ethereal graceful female vocal"
+bpm = 76
+duration = 180
+vocal_language = "zh"
+lyrics = """
+[Intro]
+
+[Verse 1]
+烟雨落满青石巷
+檐下灯火映斜阳
+谁把一阕旧词唱
+唱到月色也微凉
+
+[Chorus]
+山长水阔 何处是归航
+一盏清茶 半生的惆怅
+若你还记得那年春光
+就在花开处 等我回乡
+
+[Verse 2]
+渡口孤舟系垂杨
+笛声吹过几重冈
+纸上墨迹未曾干
+心事却已两茫茫
+
+[Chorus]
+山长水阔 何处是归航
+一盏清茶 半生的惆怅
+若你还记得那年春光
+就在花开处 等我回乡
+
+[Outro]
+"""

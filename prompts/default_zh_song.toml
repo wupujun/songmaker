@@ -1,0 +1,62 @@
+# 默认中文歌提示词（可复制到网页界面：caption 填「描述」，lyrics 填「歌词」）
+caption = "温暖治愈的华语流行抒情，木吉他与钢琴开场，副歌加入弦乐和鼓组逐渐推高，清澈温柔的女声，咬字清晰，情感真挚，现代录音室制作。Warm Mandarin pop ballad, acoustic guitar and piano intro, strings and drums build in the chorus, clear gentle female vocal, polished modern studio production"
+bpm = 88
+duration = 180
+vocal_language = "zh"
+lyrics = """
+[Intro]
+
+[Verse 1]
+路灯一盏一盏亮起来
+晚风把白天轻轻吹散
+我把心事折成纸飞船
+放进那条回家的河岸
+
+[Pre-Chorus]
+有些话说不出口
+就让它慢慢变成歌
+
+[Chorus]
+我会一直往前走
+带着你给的温柔
+就算夜色再漫长
+也有星光落肩头
+我会一直往前走
+不怕风雨不回头
+把每个平凡日子
+都唱成我们的歌
+
+[Verse 2]
+旧照片里笑得太认真
+那时候以为不会分开
+时间教会我们的事情
+是学会珍惜也学会等待
+
+[Pre-Chorus]
+有些路一个人走
+也能听见你的问候
+
+[Chorus]
+我会一直往前走
+带着你给的温柔
+就算夜色再漫长
+也有星光落肩头
+我会一直往前走
+不怕风雨不回头
+把每个平凡日子
+都唱成我们的歌
+
+[Bridge]
+如果明天还下雨
+就撑一把伞给自己
+远方没有那么远
+只要心还在一起
+
+[Final Chorus]
+我会一直往前走
+带着你给的温柔
+把每个平凡日子
+都唱成我们的歌
+
+[Outro]
+"""

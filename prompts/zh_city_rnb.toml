@@ -1,0 +1,38 @@
+# 城市 R&B
+caption = "慵懒的华语城市R&B，电钢琴和弦，柔和合成器铺底，律动感贝斯，轻快的鼓机节奏，丝滑的男声带转音和气声，深夜都市氛围。Mandarin city R&B, Rhodes electric piano, soft synth pads, groovy bass, laid-back drum machine, smooth male vocal with runs and breathy tone, late-night city mood"
+bpm = 92
+duration = 180
+vocal_language = "zh"
+lyrics = """
+[Intro]
+
+[Verse 1]
+霓虹落在挡风玻璃
+电台放着那首老歌曲
+红灯停得刚刚好
+让我想起你的消息
+
+[Pre-Chorus]
+城市太吵 心却很静
+只想听你说晚安
+
+[Chorus]
+慢一点 再慢一点
+让这条路没有终点
+你的笑 在后视镜里面
+比夜色还要耀眼
+
+[Verse 2]
+便利店的灯还亮着
+咖啡冷了也没关系
+有些心动不必说破
+就让沉默替我说
+
+[Chorus]
+慢一点 再慢一点
+让这条路没有终点
+你的笑 在后视镜里面
+比夜色还要耀眼
+
+[Outro]
+"""

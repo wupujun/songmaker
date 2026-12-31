@@ -1,0 +1,34 @@
+# 民谣
+caption = "安静温暖的华语民谣，木吉他指弹为主，口琴点缀，少量手鼓，温柔略带沙哑的男声，像在讲故事，质朴自然。Mandarin folk, fingerpicked acoustic guitar, harmonica accents, light hand percussion, warm slightly husky male vocal, storytelling, intimate and natural"
+bpm = 80
+duration = 180
+vocal_language = "zh"
+lyrics = """
+[Intro]
+
+[Verse 1]
+小城的车站没有改变
+售票窗口还是那张脸
+我背着一整个夏天
+回到你说过的那条街
+
+[Chorus]
+慢慢走吧 慢慢走
+日子总会有个尽头
+把想说的话写进风里
+它会替我到你门口
+
+[Verse 2]
+院子里那棵老槐树
+又多了几道新的年轮
+我们都学会了长大
+却忘了怎么认真
+
+[Chorus]
+慢慢走吧 慢慢走
+日子总会有个尽头
+把想说的话写进风里
+它会替我到你门口
+
+[Outro]
+"""

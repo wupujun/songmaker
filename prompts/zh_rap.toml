@@ -1,0 +1,34 @@
+# 说唱
+caption = "华语流行说唱，Boom Bap 鼓点，钢琴采样循环，厚实的808贝斯，男声说唱节奏清晰有力，副歌由女声旋律演唱，励志积极。Mandarin hip-hop, boom bap drums, piano sample loop, deep 808 bass, confident rhythmic male rap verses, melodic female hook, motivational"
+bpm = 90
+duration = 180
+vocal_language = "zh"
+lyrics = """
+[Intro]
+
+[Verse 1]
+从出租屋的窗口看出去是工地
+每天挤着早高峰 口袋里装着勇气
+别人说我不现实 我笑笑不去争
+把每句怀疑都写成下一段的押韵
+
+[Chorus]
+一步一步 走到天亮
+不问远方 有多漫长
+把汗水写成我的诗行
+总有一天 声音会被听到
+
+[Verse 2]
+没背景没捷径 只有一支笔和麦
+失败了就重来 字典里没有不该
+感谢那些低谷 教我怎么站起来
+今天的我 要比昨天更精彩
+
+[Chorus]
+一步一步 走到天亮
+不问远方 有多漫长
+把汗水写成我的诗行
+总有一天 声音会被听到
+
+[Outro]
+"""

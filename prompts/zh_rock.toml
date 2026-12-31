@@ -1,0 +1,44 @@
+# 摇滚
+caption = "热血的华语流行摇滚，失真电吉他强力和弦，有力的鼓和贝斯，副歌合唱感强烈，高亢有爆发力的男声，充满能量和希望。Mandarin pop rock, distorted electric guitar power chords, driving drums and bass, anthemic gang-vocal chorus, powerful soaring male vocal, energetic and hopeful"
+bpm = 140
+duration = 180
+vocal_language = "zh"
+lyrics = """
+[Intro]
+
+[Verse 1]
+闹钟响过第三遍
+梦想还躺在床边
+城市像一台机器
+把我们磨得太圆
+
+[Pre-Chorus]
+可心里那团火
+从来没有熄灭过
+
+[Chorus]
+冲吧 冲过黑夜的边界
+喊吧 让全世界都听见
+就算跌倒一千遍
+我们还年轻 还能再来一遍
+
+[Verse 2]
+地下室的排练房
+吉他弦断了又换
+没人鼓掌也没关系
+我们为自己而唱
+
+[Chorus]
+冲吧 冲过黑夜的边界
+喊吧 让全世界都听见
+就算跌倒一千遍
+我们还年轻 还能再来一遍
+
+[Guitar Solo]
+
+[Final Chorus]
+冲吧 冲过黑夜的边界
+喊吧 让全世界都听见
+
+[Outro]
+"""

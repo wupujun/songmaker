@@ -1,0 +1,57 @@
+# English pop ballad
+caption = "Emotional English pop ballad, piano-led intro, warm strings and soft drums building into a big final chorus, clear heartfelt female vocal with breathy verses and a powerful chorus, polished modern production"
+bpm = 76
+duration = 180
+vocal_language = "en"
+lyrics = """
+[Intro]
+
+[Verse 1]
+Porch light's on, but the street is quiet
+Your old jacket still hangs by the door
+I keep the radio low so I can't hear it
+Every song sounds like you, and nothing more
+
+[Pre-Chorus]
+And I tell myself I'm fine
+One more night, one more time
+
+[Chorus]
+So I'll leave the window open
+Let the cold air bring you home
+Every word I should have spoken
+Is a ghost inside this room
+If you're out there somewhere driving
+Through the rain the way we used to do
+I'll leave the window open
+For you
+
+[Verse 2]
+Coffee cups and half-written letters
+Pictures face-down on the kitchen shelf
+I was sure that time would make it better
+Turns out time just talks to itself
+
+[Pre-Chorus]
+And I tell myself I'm fine
+One more night, one more time
+
+[Chorus]
+So I'll leave the window open
+Let the cold air bring you home
+Every word I should have spoken
+Is a ghost inside this room
+
+[Bridge]
+Maybe love is just a light we leave on
+For the ones who never learned the way back
+Maybe I'm the one who's gone
+
+[Final Chorus]
+So I'll leave the window open
+Let the cold air bring you home
+I'll leave the window open
+For you
+
+[Outro]
+"""
