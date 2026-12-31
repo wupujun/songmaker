@@ -100,7 +100,7 @@ def status(auto_start: bool | None = None, max_age: float = 20.0) -> dict:
         _cache.update(t=now, status=st)
         return st
     model = pick_model(models)
-    msg = f"llama-server 运行中，写词模型：{model}" if model else f"llama-server 运行中，但没有可用模型"
+    msg = f"llama-server 运行中，写词模型：{model}" if model else "llama-server 运行中，但没有可用模型"
     st = {"up": True, "model": model, "models": models, "message": msg}
     _cache.update(t=time.time(), status=st)
     return st

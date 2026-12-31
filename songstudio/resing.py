@@ -497,7 +497,7 @@ def call(script, *args, tell=None, log, ok=(0,), gpu=False, listen=False):
     """
     models = DATA_DIR / "models"
     python = sys.executable if listen else SEEDVC_DIR / ".venv/bin/python"
-    env = dict(os.environ, PYTHONUNBUFFERED="1", PYTHONPATH=os.pathsep.join(map(str, (
+    env = dict(os.environ, PYTHONUNBUFFERED="1", SEEDVC_DIR=str(SEEDVC_DIR), PYTHONPATH=os.pathsep.join(map(str, (
         TOOLS, SINGER, models / "soulx/deps", models / "soulx/rosdeps", models / "soulx/pydeps", models / "hubertfa/pydeps") if not listen else (TOOLS, models / "asr/pydeps"))))
     env["CUDA_VISIBLE_DEVICES"] = gpu if isinstance(gpu, str) else freest_gpu() if gpu else ""
     jobs.checkpoint()

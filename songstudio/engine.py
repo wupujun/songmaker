@@ -4,7 +4,6 @@
 ⚠️ 不要把 DiT 直接放到 "cuda:1"：ACE-Step 部分代码默认 DiT 在第一块卡上，会报 "CUDA driver error: device not ready"。
 """
 import contextlib
-import os
 import sys
 import threading
 import time

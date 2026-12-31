@@ -70,7 +70,7 @@ def sing(book, song):
         from soulxsinger.utils.data_processor import DataProcessor
         cfg = OmegaConf.load("config.yaml")
         model = SoulXSinger(cfg)
-        model.load_state_dict(torch.load("model.pt", weights_only=False, map_location="cpu", mmap=True)["state_dict"])
+        model.load_state_dict(torch.load("model.pt", weights_only=True, map_location="cpu", mmap=True)["state_dict"])
         model.half()
         model.mel.float()
         model.eval().to("cuda")

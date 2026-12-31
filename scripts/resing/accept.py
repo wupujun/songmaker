@@ -138,7 +138,6 @@ def phrases(lines, least=3., most=8.):
 
 def main():
     import librosa
-    import soundfile as sf
     import torch
     from scipy.signal import butter, sosfilt
     from preprocess.tools.note_transcription.modules.pe.rmvpe import RMVPE

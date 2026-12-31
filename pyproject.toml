@@ -1,0 +1,40 @@
+# 界面和测试用到的程序包。作曲、换声的环境（torch、ACE-Step、Seed-VC）另装，见 docs/setup.md。
+[project]
+name = "songmaker"
+version = "0.1.0"
+description = "Local AI songwriting studio (Chinese UI)"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+dependencies = [
+  "gradio>=6.2,<7",
+  "numpy>=1.26",
+  "pypinyin==0.56.0",
+  "scipy>=1.13",
+  "soundfile>=0.12",
+]
+
+[project.urls]
+Repository = "https://github.com/wupujun/songmaker"
+Issues = "https://github.com/wupujun/songmaker/issues"
+
+[dependency-groups]
+dev = [
+  "librosa>=0.10.2",
+  "numba>=0.63.1",
+  "ruff>=0.14",
+  "shellcheck-py>=0.10",
+]
+
+[tool.uv]
+package = false          # 直接在仓库里运行，不打包
+
+[tool.ruff]
+target-version = "py310" # scripts/resing 在 Seed-VC 的 Python 3.10 里运行
+extend-exclude = ["data"]
+
+[tool.ruff.lint]
+# 先只查真正的错误，不查排版。
+select = ["E9", "F"]
+ignore = ["F841"]        # 没用到的变量，留着以后单独清理

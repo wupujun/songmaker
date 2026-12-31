@@ -1,3 +1,4 @@
+import contextlib
 import unittest
 from unittest.mock import patch
 try:
@@ -38,7 +39,7 @@ class Modes(unittest.TestCase):
             self.assertIn("所选人声" if singer else "AI 原唱",rows[-1][3]["label"])
 
     def test_preview_is_sung_by_the_chosen_voice(self):
-        import contextlib, tempfile
+        import tempfile
         from pathlib import Path
         from types import SimpleNamespace
         from songstudio import ui
@@ -67,7 +68,7 @@ class Modes(unittest.TestCase):
                 run("abc",ok=False)
 
     def test_chinese_words_are_sung_from_the_score(self):
-        import contextlib, tempfile
+        import tempfile
         from pathlib import Path
         from songstudio import ui
         prep=("pop with a male vocal","[Chorus]\n春风吹过山冈",88,"test","zh","",True)
@@ -91,10 +92,10 @@ class Modes(unittest.TestCase):
         from songstudio import ui
         late=dict(up=False,model=None,message="llama-server 没有运行：The operation has timed out.")
         ready=dict(up=True,model="m",message="")
-        with patch.object(ui.ollama,"status",side_effect=[late,ready]),patch.object(ui.lyricist,"write",return_value=dict(lyrics="词",mode="",model="m")):
+        with patch.object(ui,"_lock",contextlib.nullcontext),patch.object(ui.ollama,"status",side_effect=[late,ready]),patch.object(ui.lyricist,"write",return_value=dict(lyrics="词",mode="",model="m")):
             self.assertEqual(list(ui._write_lyrics("风","中文",60,0))[-1]["lyrics"],"词")
         off=dict(up=False,model=None,message="没有运行")
-        with patch.object(ui.ollama,"status",return_value=off),patch.object(ui,"ENGINE") as engine:
+        with patch.object(ui,"_lock",contextlib.nullcontext),patch.object(ui.ollama,"status",return_value=off),patch.object(ui,"ENGINE") as engine:
             engine.write_lyrics_builtin.return_value=dict(lyrics="[zh] shi4 bu2 shi4 gan3 jue2 you3 dian3")
             with self.assertRaisesRegex(gradio.Error,"拼音"):
                 list(ui._write_lyrics("风","中文",60,0))

@@ -2,7 +2,6 @@
 例：scripts/bench.sh（会先按 gpu.plan 安排显卡）。需要先停掉 Studio 腾出显存。"""
 import os, sys, time, json, tomllib
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-import tomllib
 ACE = os.path.expanduser(tomllib.load(open(os.path.join(HERE, "config.toml"), "rb"))["paths"]["ace_step_dir"])
 sys.path.insert(0, ACE)
 os.chdir(ACE)

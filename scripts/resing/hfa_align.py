@@ -4,7 +4,6 @@ Run with the Seed-VC environment and PYTHONPATH=data/models/hubertfa/pydeps:data
 """
 import json
 from pathlib import Path
-import librosa
 import numpy as np
 import align_core as core
 from english import names

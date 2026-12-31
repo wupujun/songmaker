@@ -1,0 +1,27 @@
+name: 报告问题 / Bug report
+description: 装不上、报错，或结果不对
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: 请不要贴密钥、私人录音，也不要贴没有授权的歌词或歌曲。安全漏洞请看 SECURITY.md，不要发在这里。
+  - type: textarea
+    id: what
+    attributes:
+      label: 发生了什么
+      description: 做了哪几步，本来应该怎样，实际怎样。
+    validations:
+      required: true
+  - type: textarea
+    id: env
+    attributes:
+      label: 环境
+      description: 系统、显卡型号和显存、`scripts/check_env.sh` 的输出。
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: 报错
+      description: 终端里的完整报错。
+      render: text
