@@ -1,10 +1,9 @@
-"""用户声音的保存，以及调用 Seed-VC 把歌换成用户的声音。不依赖 torch。"""
-import os
+"""用户声音的保存，以及把歌换成用户的声音。不依赖 torch。"""
 import subprocess
 from pathlib import Path
 
-from .config import CFG, SCRIPTS_DIR, SEEDVC_DIR, VOICE_DIR, VOICE_FILE
-from .gpu import freest_gpu
+from . import providers
+from .config import VOICE_DIR, VOICE_FILE
 from .util import FFMPEG
 
 
@@ -103,13 +102,12 @@ def manage(action, key=None, name="", audio=None):
 
 
 def clone(song, out, shift: int = 0, reference=None) -> subprocess.CompletedProcess:
-    """在空闲显存最多的显卡上运行 scripts/clone_sing.py。调用方负责加 GPU 锁。"""
-    env = dict(os.environ, CUDA_VISIBLE_DEVICES=freest_gpu(),
-               PATH=os.path.expanduser("~/.local/bin:") + os.environ.get("PATH", ""))
-    steps = CFG.get("voice", {}).get("diffusion_steps", 20)
-    return subprocess.run([str(SEEDVC_DIR / ".venv/bin/python"), str(SCRIPTS_DIR / "clone_sing.py"),
-                           str(Path(song).resolve()), str(reference or select()[2]), str(Path(out).resolve()), str(int(shift)), str(steps)],
-                          cwd=SEEDVC_DIR, env=env, capture_output=True, text=True)
+    """用配置的换声模型换声。失败时 returncode 不是 0。调用方负责加 GPU 锁。"""
+    try:
+        providers.get("voice").convert(song, reference or select()[2], out, shift)
+    except providers.ProviderError as exc:
+        return subprocess.CompletedProcess([], 1, "", str(exc))
+    return subprocess.CompletedProcess([], 0, "", "")
 
 
 def save_extracted(digest, title, wav):

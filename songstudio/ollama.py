@@ -10,6 +10,7 @@ import time
 import uuid
 
 from .config import CFG, SCRIPTS_DIR
+from .providers import mocked
 
 OCFG = CFG.get("llm", {})
 LLAMA_PORT = int(OCFG.get("port", 18085))
@@ -86,6 +87,8 @@ def pick_model(models: list[str]) -> str | None:
 
 def status(auto_start: bool | None = None, max_age: float = 20.0) -> dict:
     """返回 {up, model, models, message}；结果缓存 max_age 秒。llama-server 由用户自行启动，不自动拉起。"""
+    if mocked():
+        return {"up": False, "model": None, "models": [], "message": "模拟模式"}
     if not OCFG.get("enabled", True):
         return {"up": False, "model": None, "models": [], "message": "已在 config.toml 关闭 LLM（llama-server）"}
     now = time.time()

@@ -1,13 +1,12 @@
-"""分轨（Demucs 4 轨）与混音（音量/静音/独奏/变速/变调）。不依赖 torch。"""
-import os
+"""分轨（4 轨）与混音（音量/静音/独奏/变速/变调）。不依赖 torch。"""
 import re
 import shutil
 import subprocess
 from datetime import datetime
 from pathlib import Path
 
-from .config import LIBRARY_DIR, SEEDVC_DIR, STEMS_DIR
-from .gpu import freest_gpu
+from . import providers
+from .config import LIBRARY_DIR, STEMS_DIR
 from .util import FFMPEG
 
 STEMS = [("vocals", "🎤 人声"), ("drums", "🥁 鼓"), ("bass", "🎸 贝斯"), ("other", "🎹 其他乐器")]
@@ -26,23 +25,14 @@ def has_stems(name: str) -> bool:
 
 
 def split(name: str, source=None) -> subprocess.CompletedProcess | None:
-    """用 Demucs 拆 4 轨到 data/stems/<name>/。已存在返回 None。调用方负责加 GPU 锁。"""
+    """用配置的分轨模型拆 4 轨到 data/stems/<name>/。已存在返回 None，失败时 returncode 不是 0。调用方负责加 GPU 锁。"""
     if has_stems(name):
         return None
-    out = STEMS_DIR / name
-    tmp = Path(str(out) + ".tmp")
-    shutil.rmtree(tmp, ignore_errors=True)
-    env = dict(os.environ, CUDA_VISIBLE_DEVICES=freest_gpu())
-    r = subprocess.run([str(SEEDVC_DIR / ".venv/bin/python"), "-m", "demucs", "-n", "htdemucs", "--mp3",
-                        "--mp3-bitrate", "320", "-d", "cuda:0", "-o", str(tmp), "--filename", "{stem}.{ext}",
-                        str(source or song_path(name))], env=env, capture_output=True, text=True)
-    src = tmp / "htdemucs"
-    if r.returncode == 0 and src.is_dir():
-        out.mkdir(parents=True, exist_ok=True)
-        for k, _ in STEMS:
-            shutil.move(str(src / f"{k}.mp3"), str(out / f"{k}.mp3"))
-    shutil.rmtree(tmp, ignore_errors=True)
-    return r
+    try:
+        providers.get("stems").separate(source or song_path(name), STEMS_DIR / name)
+    except providers.ProviderError as exc:
+        return subprocess.CompletedProcess([], 1, "", str(exc))
+    return subprocess.CompletedProcess([], 0, "", "")
 
 
 def mix(name, vols, mutes, solos, dst, tempo=100, pitch=0) -> list[int]:

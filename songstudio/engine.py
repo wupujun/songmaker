@@ -5,27 +5,29 @@
 """
 import contextlib
 import sys
-import threading
 import time
 from . import records, jobs
 
 from .config import ACE_DIR, CFG, OUT_DIR
+from .gpu import GPU_LOCK
+from .providers.base import ProviderError
 
 sys.path.insert(0, str(ACE_DIR))
+import soundfile as sf  # noqa: E402
 import torch  # noqa: E402
 from acestep.handler import AceStepHandler  # noqa: E402
-from acestep.inference import GenerationConfig, GenerationParams, generate_music  # noqa: E402
+from acestep.inference import GenerationConfig, GenerationParams, generate_music, understand_music  # noqa: E402
 from acestep.llm_inference import LLMHandler  # noqa: E402
 
 MCFG, GCFG = CFG["models"], CFG["generation"]
 
-# 全局显卡锁：同一时间只允许一个任务用 GPU。
-# ⚠️ 只在最外层任务函数里加锁，不要给 ACE-Step 内部方法（service_generate / tiled_decode 等）加锁：
-#    它们会在内部新开线程运行，锁住会死锁（已踩过坑）。也不要让两个任务同时调用 LLM，会出 NaN 并污染 CUDA 上下文。
-GPU_LOCK = threading.Lock()
-
 
 class Engine:
+    name = "ace_step"
+
+    def missing(self):
+        return [str(p) for p in (ACE_DIR / "checkpoints" / MCFG["ace_lm"], ACE_DIR / "checkpoints" / MCFG["ace_config"]) if not p.exists()]
+
     def __init__(self):
         self.dit = None
         self.llm = None
@@ -105,7 +107,7 @@ class Engine:
                     print("[lyrics] alignment unavailable:", exc)
             torch.cuda.empty_cache()
         if not r.success or not r.audios or not r.audios[0].get("path"):
-            raise RuntimeError(f"生成失败：{getattr(r, 'error', '') or '未知错误'}")
+            raise ProviderError(f"生成失败：{getattr(r, 'error', '') or '未知错误'}")
         a = r.audios[0]
         actual_seed = (a.get("params") or {}).get("seed", seed)
         if thinking:
@@ -129,6 +131,24 @@ class Engine:
         return self._generate(caption, chorus_excerpt(lyrics), bpm, GCFG.get("preview_seconds", 30), lang,
                               seed=seed, reference_opts=reference_opts, lm_cfg_scale=GCFG.get("preview_lm_cfg_scale", 1.0),
                               save_dir=str(OUT_DIR / "preview"))
+
+    def polish(self, audio, caption, lyrics, bpm, lang, reference):
+        """轻度美化一首唱好的歌，长度不变。"""
+        return self._generate(caption, lyrics, bpm, sf.info(str(audio)).duration, lang, thinking=False, save_dir=str(OUT_DIR), reference_opts=dict(
+            task_type="cover", src_audio=str(audio), cover_noise_strength=.8, reference_audio=str(reference),
+            use_cot_caption=False, use_cot_language=False, use_cot_metas=False))
+
+    def encode(self, wav):
+        """歌曲的节奏编码；认不出时返回空字符串。调用方负责加 GPU 锁。"""
+        codes = self.dit.convert_src_audio_to_codes(str(wav)) or ""
+        return codes if codes.startswith("<|audio_code_") else ""
+
+    def describe(self, codes):
+        """从节奏编码认出风格、速度和歌词。调用方负责加 GPU 锁。"""
+        with jobs.interruptible(self.llm.llm):
+            r = understand_music(self.llm, codes, temperature=0.3)
+        return dict({k: getattr(r, k, None) for k in ("caption", "bpm", "duration", "keyscale", "language", "timesignature", "lyrics")},
+                    success=bool(r.success))
 
     def trim(self):
         """Give cached video memory back to the driver, so that a subprocess can use it."""

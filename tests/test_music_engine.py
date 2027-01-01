@@ -7,6 +7,7 @@ from pathlib import Path
 from unittest import mock
 
 from songstudio import stems
+from songstudio.providers import demucs
 
 try:
     from songstudio import engine
@@ -108,7 +109,7 @@ class Stems(unittest.TestCase):
             for k, _ in stems.STEMS:
                 (made / f"{k}.mp3").write_bytes(b"x")
             return types.SimpleNamespace(returncode=0)
-        with mock.patch.object(stems.subprocess, "run", side_effect=run) as ran, mock.patch.object(stems, "freest_gpu", return_value="1"):
+        with mock.patch.object(stems.subprocess, "run", side_effect=run) as ran, mock.patch.object(demucs, "freest_gpu", return_value="1"):
             stems.split("歌")
             self.assertTrue(stems.has_stems("歌"))
             self.assertIsNone(stems.split("歌"))  # 拆过的不再拆
@@ -116,7 +117,7 @@ class Stems(unittest.TestCase):
         self.assertFalse((self.dir / "STEMS_DIR/歌.tmp").exists())
 
     def test_failed_split_leaves_nothing(self):
-        with mock.patch.object(stems.subprocess, "run", return_value=types.SimpleNamespace(returncode=1)), mock.patch.object(stems, "freest_gpu", return_value="1"):
+        with mock.patch.object(stems.subprocess, "run", return_value=types.SimpleNamespace(returncode=1, stderr="坏了")), mock.patch.object(demucs, "freest_gpu", return_value="1"):
             stems.split("歌")
         self.assertFalse(stems.has_stems("歌"))
 
