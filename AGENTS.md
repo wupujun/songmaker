@@ -31,5 +31,5 @@ echo '{"lyrics": "[Verse]\n春风吹过山冈\n河水流向远方", "caption": "
 
 - 新的流程放在 `songstudio/workflows/`，不要写进 `ui.py`。新的模型照 `songstudio/providers/base.py` 写。
 - 加了验收标准，就在 [docs/acceptance.md](docs/acceptance.md) 写一行，并写同编号的测试。
-- 会影响声音的改动，要请人用同一个 `seed` 听前后两首，不能只靠测试。
+- 会影响声音的改动，要请人听改动前后的歌，不能只靠测试。同一个 `seed` 也做不出同一首，见 docs/acceptance.md。
 - 不要提交录音、模型、密钥、个人路径或没有授权的歌词。不要抄 Seed-VC（GPL-3.0）的代码。

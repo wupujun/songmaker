@@ -5,6 +5,7 @@
 """
 import contextlib
 import os
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -19,6 +20,7 @@ from songstudio.providers.base import STEMS, ProviderError
 
 REAL = os.environ.get("SONGMAKER_CONTRACT") == "real"
 WORDS = "[Verse]\n春风吹过山冈\n河水流向远方\n[Chorus]\n星光照着小路\n我们慢慢回家"
+SLOW = "[Verse]\n清早推开一扇小窗\n看见街角亮起阳光\n风从远处慢慢吹来\n带着一点青草的香\n[Chorus]\n我们慢慢往前走\n把这首歌轻轻唱\n走过长长的小路\n心里还是很明亮"
 SECONDS = 20
 _made = {}
 
@@ -38,6 +40,22 @@ def provider(kind):
     return _made[kind]
 
 
+def sample(folder):
+    """参考录音。真模型认不出单音里的人声，所以先请作曲引擎唱一首慢歌，再分出人声。
+    太短或唱得太快时，照谱唱的工具挑不出参考句，所以用八句、50 秒。"""
+    if not REAL:
+        return fake.tone(folder / "voice.wav", 5, 262)
+    if "sample" not in _made:
+        music, keep = provider("music"), tempfile.TemporaryDirectory()
+        song = music.generate("soft pop ballad, solo female vocal, clear diction, sparse piano", SLOW, 80, 50, "zh", seed=100)["path"]
+        with GPU_LOCK, music.lm_parked():
+            provider("stems").separate(song, Path(keep.name) / "stems")
+        wav = Path(keep.name) / "voice.wav"
+        subprocess.run([fake.FFMPEG, "-v", "error", "-i", str(Path(keep.name) / "stems/vocals.mp3"), "-ac", "1", "-ar", "44100", str(wav)], check=True)
+        _made.update(sample=wav, keep=keep)
+    return _made["sample"]
+
+
 class Contract:
     kind = None
 
@@ -47,7 +65,6 @@ class Contract:
         self.dir = Path(tmp.name)
         self.it = provider(self.kind)
         self.song = fake.tone(self.dir / "song.mp3", 6, 220)
-        self.voice = fake.tone(self.dir / "voice.wav", 5, 262)
 
     def card(self):
         """调用方要先占用显卡，并让作曲引擎腾出显存。"""
@@ -110,9 +127,9 @@ class Voice(Contract, unittest.TestCase):
         return provider("music").generate("a cappella, solo vocal", WORDS, 90, SECONDS, "zh", seed=7)["path"] if REAL else self.song
 
     def test_C8_song_keeps_its_length(self):
-        song, out = self.song_with_singing(), self.dir / "out.mp3"
+        song, voice, out = self.song_with_singing(), sample(self.dir), self.dir / "out.mp3"
         with self.card():
-            self.it.convert(song, self.voice, out, 2)
+            self.it.convert(song, voice, out, 2)
         self.assertAlmostEqual(seconds(out), seconds(song), delta=.5)
 
     def test_C9_failure_is_told_and_leaves_no_file(self):
@@ -149,10 +166,10 @@ class Singer(Contract, unittest.TestCase):
         self.assertFalse(self.it.usable("[Verse]\nhello world"))
 
     def test_C13_sings_the_guide_that_was_composed(self):
-        music = provider("music")
+        music, voice = provider("music"), sample(self.dir)
         make = lambda n: music.generate("solo vocal, soft piano", WORDS, 90, SECONDS, "zh")
         told = []
-        got = self.it.sing(make, WORDS, "contract-test", self.voice, 60, self.card, 2, False, told.append)
+        got = self.it.sing(make, WORDS, "contract-test", voice, 60, self.card, 2, False, told.append)
         self.assertAlmostEqual(seconds(got["mix"]), seconds(got["made"]["path"]), delta=1)
         self.assertIsInstance(got["lost"], list)
         self.assertTrue(told)

@@ -23,7 +23,7 @@ FIELDS = {
     "bpm": (int, "速度，40 到 220；不填由模型决定"),
     "seconds": (int, "时长，10 到 480 秒，默认 180"),
     "language": (str, "zh、en 等，默认 zh"),
-    "seed": (int, "随机种子；填一样的可以重做"),
+    "seed": (int, "随机种子；填一样的也不保证做出同一首，编曲那一步仍是随机的"),
     "use_voice": (bool, "true 就用 voice_id 那个声音唱"),
     "voice_id": (str, "voices 命令列出的 id；不填用当前声音"),
     "shift": (int, "换声时升降几个半音，-12 到 12"),
